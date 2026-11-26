@@ -33,6 +33,16 @@ z-index: 0;
 pointer-events: none;
 }
 
+/* Hidden Media Player for MP4/MP3 */
+#customMedia {
+position: fixed;
+width: 1px;
+height: 1px;
+opacity: 0;
+pointer-events: none;
+z-index: -1;
+}
+
 /* Music Toggle Button */
 #musicToggle {
 position: fixed;
@@ -288,9 +298,9 @@ box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
 
 <canvas id="bgCanvas"></canvas>
 
-<!-- Music Control Button -->
-<button id="musicToggle" onclick="toggleMusic()">🎵 တီးလုံး ဖွင့်ထားသည်</button>
-<audio id="customAudio" loop></audio>
+<!-- Music Control & Background Media Player -->
+<button id="musicToggle" onclick="toggleMusic()">🎵 သီချင်း ဖွင့်ထားသည်</button>
+<video id="customMedia" src="https://files.catbox.moe/oiaz9a.mp4" loop playsinline preload="auto"></video>
 
 <!-- Intro Screen -->
 <div id="introScreen">
@@ -342,109 +352,37 @@ box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
 </div>
 
 <script>
-// တကယ်လို့ ကိုယ်ပိုင် Catbox.moe MP3 link ထည့်ချင်ရင် အောက်က "" ထဲမှာ link ထည့်ပါ
-const CUSTOM_MP3_URL = "https://files.catbox.moe/oiaz9a.mp4";
-
-let audioCtx = null;
 let isPlaying = false;
-let melodyTimer = null;
-
-// Romantic Piano / Music Box Melody Generator (Works 100% offline/online without broken links)
-const melodyNotes = [
-// C major / A minor / F major / G major romantic arpeggio & melody
-{ f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 783.99, d: 0.5 }, { f: 1046.50, d: 1.0 },
-{ f: 987.77, d: 0.5 }, { f: 783.99, d: 0.5 }, { f: 659.25, d: 1.0 },
-{ f: 440.00, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 880.00, d: 1.0 },
-{ f: 783.99, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 587.33, d: 1.0 },
-{ f: 349.23, d: 0.5 }, { f: 440.00, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 698.46, d: 1.0 },
-{ f: 659.25, d: 0.5 }, { f: 587.33, d: 0.5 }, { f: 523.25, d: 1.0 },
-{ f: 392.00, d: 0.5 }, { f: 493.88, d: 0.5 }, { f: 587.33, d: 0.5 }, { f: 783.99, d: 1.2 },
-{ f: 659.25, d: 0.8 }, { f: 523.25, d: 1.5 }
-];
-let noteIndex = 0;
-
-function playSoftNote(freq, duration) {
-if (!audioCtx || !isPlaying) return;
-const now = audioCtx.currentTime;
-
-// Main warm tone
-const osc1 = audioCtx.createOscillator();
-// Soft harmonic overtone
-const osc2 = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-
-osc1.type = 'sine';
-osc1.frequency.setValueAtTime(freq, now);
-
-osc2.type = 'triangle';
-osc2.frequency.setValueAtTime(freq * 2, now);
-
-const osc2Gain = audioCtx.createGain();
-osc2Gain.gain.setValueAtTime(0.06, now);
-
-gain.gain.setValueAtTime(0.001, now);
-gain.gain.exponentialRampToValueAtTime(0.16, now + 0.05);
-gain.gain.exponentialRampToValueAtTime(0.0008, now + duration * 1.4);
-
-osc1.connect(gain);
-osc2.connect(osc2Gain);
-osc2Gain.connect(gain);
-gain.connect(audioCtx.destination);
-
-osc1.start(now);
-osc2.start(now);
-osc1.stop(now + duration * 1.5);
-osc2.stop(now + duration * 1.5);
-}
-
-function loopRomanticMelody() {
-if (!isPlaying) return;
-const note = melodyNotes[noteIndex];
-playSoftNote(note.f, note.d);
-noteIndex = (noteIndex + 1) % melodyNotes.length;
-melodyTimer = setTimeout(loopRomanticMelody, note.d * 620);
-}
 
 function startMusic() {
 const toggleBtn = document.getElementById('musicToggle');
+const media = document.getElementById('customMedia');
 toggleBtn.style.display = 'block';
-isPlaying = true;
-toggleBtn.textContent = '🎵 တီးလုံး ဖွင့်ထားသည်';
+media.muted = false;
+media.volume = 1.0;
 
-if (CUSTOM_MP3_URL && CUSTOM_MP3_URL.trim() !== "") {
-const audio = document.getElementById('customAudio');
-audio.src = CUSTOM_MP3_URL;
-audio.play().catch(() => {});
-} else {
-if (!audioCtx) {
-audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-}
-if (audioCtx.state === 'suspended') {
-audioCtx.resume();
-}
-clearTimeout(melodyTimer);
-loopRomanticMelody();
-}
+media.play().then(() => {
+isPlaying = true;
+toggleBtn.textContent = '🎵 သီချင်း ဖွင့်ထားသည်';
+}).catch(() => {
+isPlaying = false;
+toggleBtn.textContent = '🔇 သီချင်း ဖွင့်ရန်နှိပ်ပါ';
+});
 }
 
 function toggleMusic() {
 const toggleBtn = document.getElementById('musicToggle');
-const audio = document.getElementById('customAudio');
+const media = document.getElementById('customMedia');
 
 if (isPlaying) {
+media.pause();
 isPlaying = false;
-clearTimeout(melodyTimer);
-if (CUSTOM_MP3_URL) audio.pause();
-toggleBtn.textContent = '🔇 တီးလုံး ပိတ်ထားသည်';
+toggleBtn.textContent = '🔇 သီချင်း ပိတ်ထားသည်';
 } else {
+media.play().then(() => {
 isPlaying = true;
-toggleBtn.textContent = '🎵 တီးလုံး ဖွင့်ထားသည်';
-if (CUSTOM_MP3_URL) {
-audio.play().catch(() => {});
-} else {
-if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-loopRomanticMelody();
-}
+toggleBtn.textContent = '🎵 သီချင်း ဖွင့်ထားသည်';
+});
 }
 }
 
