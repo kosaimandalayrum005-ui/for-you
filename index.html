@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>For You ❤️</title>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+
+body {
+background: radial-gradient(circle at center, #0d071c 0%, #030108 100%);
+color: #ffffff;
+font-family: 'Padauk', sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+display: flex;
+justify-content: center;
+align-items: center;
+}
+
+#bgCanvas {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+z-index: 0;
+pointer-events: none;
+}
+
+/* Music Toggle Button */
+#musicToggle {
+position: fixed;
+top: 16px;
+right: 16px;
+z-index: 30;
+background: rgba(255, 255, 255, 0.08);
+border: 1px solid rgba(0, 240, 255, 0.45);
+color: #fff;
+padding: 8px 16px;
+border-radius: 30px;
+font-family: 'Padauk', sans-serif;
+font-size: 0.9rem;
+cursor: pointer;
+backdrop-filter: blur(8px);
+box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+display: none;
+}
+
+#introScreen {
+position: fixed;
+inset: 0;
+background: #04020a;
+z-index: 20;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+text-align: center;
+padding: 20px;
+transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+#introScreen.hidden {
+opacity: 0;
+visibility: hidden;
+pointer-events: none;
+}
+
+.pulse-btn {
+background: linear-gradient(135deg, #ff007f, #7928ca, #00d4ff);
+background-size: 200% 200%;
+border: none;
+color: #fff;
+padding: 18px 36px;
+font-size: 1.2rem;
+font-family: 'Padauk', sans-serif;
+font-weight: 700;
+border-radius: 50px;
+cursor: pointer;
+box-shadow: 0 0 25px rgba(255, 0, 127, 0.6), 0 0 50px rgba(0, 212, 255, 0.4);
+animation: gradientShift 3s ease infinite, pulseGlow 2s infinite;
+}
+
+@keyframes gradientShift {
+0% { background-position: 0% 50%; }
+50% { background-position: 100% 50%; }
+100% { background-position: 0% 50%; }
+}
+
+@keyframes pulseGlow {
+0%, 100% { transform: scale(1); }
+50% { transform: scale(1.06); }
+}
+
+#mainContent {
+position: relative;
+z-index: 5;
+max-width: 680px;
+width: 100%;
+padding: 55px 18px 60px;
+display: none;
+flex-direction: column;
+align-items: center;
+text-align: center;
+}
+
+#mainContent.visible {
+display: flex;
+}
+
+.holo-card {
+background: rgba(255, 255, 255, 0.04);
+border: 1px solid rgba(0, 240, 255, 0.35);
+box-shadow: 0 0 30px rgba(138, 43, 226, 0.25), inset 0 0 20px rgba(0, 240, 255, 0.1);
+backdrop-filter: blur(12px);
+border-radius: 24px;
+padding: 28px 20px;
+width: 100%;
+margin-bottom: 28px;
+}
+
+.message-line {
+font-size: 1.25rem;
+line-height: 1.8;
+margin-bottom: 14px;
+opacity: 0;
+transform: translateY(15px);
+transition: opacity 0.9s ease, transform 0.9s ease;
+text-shadow: 0 0 12px rgba(255, 105, 180, 0.6);
+}
+
+.message-line.show {
+opacity: 1;
+transform: translateY(0);
+}
+
+.message-line:last-child {
+margin-bottom: 0;
+font-weight: 700;
+font-size: 1.4rem;
+background: linear-gradient(90deg, #ff7eb3, #00f0ff, #ff7eb3);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+
+.photo-grid {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 14px;
+width: 100%;
+margin-bottom: 32px;
+opacity: 0;
+transform: translateY(20px);
+transition: opacity 1s ease, transform 1s ease;
+}
+
+.photo-grid.show {
+opacity: 1;
+transform: translateY(0);
+}
+
+.photo-frame {
+position: relative;
+border-radius: 16px;
+padding: 3px;
+background: linear-gradient(135deg, #00f0ff, #ff007f, #7928ca);
+box-shadow: 0 0 18px rgba(255, 0, 127, 0.35);
+overflow: hidden;
+aspect-ratio: 3 / 4;
+cursor: pointer;
+transition: transform 0.3s ease;
+}
+
+.photo-frame:hover {
+transform: scale(1.03);
+}
+
+.photo-frame img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: 14px;
+display: block;
+}
+
+.proposal-box {
+width: 100%;
+opacity: 0;
+transition: opacity 1s ease;
+}
+
+.proposal-box.show {
+opacity: 1;
+}
+
+.question-text {
+font-size: 1.5rem;
+font-weight: 700;
+margin-bottom: 24px;
+color: #fff;
+text-shadow: 0 0 15px #ff007f, 0 0 30px #00f0ff;
+}
+
+.btn-group {
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 20px;
+min-height: 60px;
+position: relative;
+}
+
+.btn-yes {
+background: linear-gradient(135deg, #00f0ff, #ff007f);
+border: none;
+color: #fff;
+padding: 14px 36px;
+font-size: 1.15rem;
+font-weight: 700;
+font-family: 'Padauk', sans-serif;
+border-radius: 50px;
+cursor: pointer;
+box-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+transition: transform 0.2s ease;
+z-index: 10;
+}
+
+.btn-yes:hover {
+transform: scale(1.08);
+}
+
+.btn-no {
+background: rgba(255, 255, 255, 0.1);
+border: 1px solid rgba(255, 255, 255, 0.3);
+color: #ccc;
+padding: 14px 30px;
+font-size: 1.1rem;
+font-family: 'Padauk', sans-serif;
+border-radius: 50px;
+cursor: pointer;
+transition: all 0.2s ease;
+}
+
+#celebrationBox {
+display: none;
+margin-top: 20px;
+padding: 24px;
+border-radius: 20px;
+background: rgba(255, 0, 127, 0.15);
+border: 1px solid #ff007f;
+box-shadow: 0 0 35px rgba(255, 0, 127, 0.5);
+animation: pulseGlow 2s infinite;
+}
+
+#celebrationBox h2 {
+font-size: 1.6rem;
+margin-bottom: 10px;
+color: #ff99cc;
+}
+
+#lightbox {
+position: fixed;
+inset: 0;
+background: rgba(0, 0, 0, 0.9);
+z-index: 50;
+display: none;
+justify-content: center;
+align-items: center;
+padding: 20px;
+}
+
+#lightbox img {
+max-width: 95%;
+max-height: 90vh;
+border-radius: 16px;
+border: 2px solid #00f0ff;
+box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- Music Control Button -->
+<button id="musicToggle" onclick="toggleMusic()">🎵 တီးလုံး ဖွင့်ထားသည်</button>
+<audio id="customAudio" loop></audio>
+
+<!-- Intro Screen -->
+<div id="introScreen">
+<p style="margin-bottom: 20px; color: #a8d8ff; font-size: 1.1rem;">ညီမလေးအတွက် အမှတ်တရလေး တစ်ခု...</p>
+<button class="pulse-btn" onclick="startExperience()">ဒီနေရာလေးကို နှိပ်ပါ ✨</button>
+</div>
+
+<!-- Main Content -->
+<div id="mainContent">
+<div class="holo-card">
+<p class="message-line" id="line1">အပြုံးလေးတွေမှာ အရမ်းစွဲလမ်းနေပြီ...</p>
+<p class="message-line" id="line2">ညီမလေးအပြုံးတွေ မြင်နေရရင် ကျေနပ်နေပြီ...</p>
+<p class="message-line" id="line3">အမြဲတမ်း လှလှလေး နေပေးပါ...</p>
+<p class="message-line" id="line4">ချစ်စရာကောင်းတဲ့ ကောင်မလေး ❤️</p>
+</div>
+
+<div class="photo-grid" id="photoGrid">
+<div class="photo-frame" onclick="openLightbox(this)">
+<img src="https://i.ibb.co/p63VPjcy/photo-2026-11-26-16-42-29.jpg" referrerpolicy="no-referrer" alt="Memory 1" />
+</div>
+<div class="photo-frame" onclick="openLightbox(this)">
+<img src="https://i.ibb.co/ymY3S5Nf/photo-2026-11-26-16-42-30.jpg" referrerpolicy="no-referrer" alt="Memory 2" />
+</div>
+<div class="photo-frame" onclick="openLightbox(this)">
+<img src="https://i.ibb.co/FLC8jFvz/photo-2026-11-26-16-42-30-2.jpg" referrerpolicy="no-referrer" alt="Memory 3" />
+</div>
+<div class="photo-frame" onclick="openLightbox(this)">
+<img src="https://i.ibb.co/gLSc4qhD/photo-2026-11-26-16-42-29-2.jpg" referrerpolicy="no-referrer" alt="Memory 4" />
+</div>
+</div>
+
+<div class="proposal-box" id="proposalBox">
+<div class="question-text">ကိုယ့်ကို ချစ်ခွင့်ပြုမလား? 💖</div>
+<div class="btn-group" id="btnGroup">
+<button class="btn-yes" onclick="acceptLove()">ချစ်ခွင့်ပြုတယ် ❤️</button>
+<button class="btn-no" id="noBtn" onmouseover="dodgeButton()" ontouchstart="dodgeButton()">စဉ်းစားဦးမယ် 🙈</button>
+</div>
+</div>
+
+<div id="celebrationBox">
+<h2>ကျေးဇူးအများကြီးတင်ပါတယ် ညီမလေး ❤️</h2>
+<p style="font-size: 1.15rem; line-height: 1.7;">ဒီနေ့ကစပြီး ညီမလေးရဲ့ အပြုံးလေးတွေကို အမြဲတမ်း တန်ဖိုးထားပြီး ချစ်သွားပါ့မယ် ✨</p>
+</div>
+</div>
+
+<!-- Fullscreen Image Preview -->
+<div id="lightbox" onclick="this.style.display='none'">
+<img id="lightboxImg" src="" referrerpolicy="no-referrer" alt="Preview" />
+</div>
+
+<script>
+// တကယ်လို့ ကိုယ်ပိုင် Catbox.moe MP3 link ထည့်ချင်ရင် အောက်က "" ထဲမှာ link ထည့်ပါ
+const CUSTOM_MP3_URL = "";
+
+let audioCtx = null;
+let isPlaying = false;
+let melodyTimer = null;
+
+// Romantic Piano / Music Box Melody Generator (Works 100% offline/online without broken links)
+const melodyNotes = [
+// C major / A minor / F major / G major romantic arpeggio & melody
+{ f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 783.99, d: 0.5 }, { f: 1046.50, d: 1.0 },
+{ f: 987.77, d: 0.5 }, { f: 783.99, d: 0.5 }, { f: 659.25, d: 1.0 },
+{ f: 440.00, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 880.00, d: 1.0 },
+{ f: 783.99, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 587.33, d: 1.0 },
+{ f: 349.23, d: 0.5 }, { f: 440.00, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 698.46, d: 1.0 },
+{ f: 659.25, d: 0.5 }, { f: 587.33, d: 0.5 }, { f: 523.25, d: 1.0 },
+{ f: 392.00, d: 0.5 }, { f: 493.88, d: 0.5 }, { f: 587.33, d: 0.5 }, { f: 783.99, d: 1.2 },
+{ f: 659.25, d: 0.8 }, { f: 523.25, d: 1.5 }
+];
+let noteIndex = 0;
+
+function playSoftNote(freq, duration) {
+if (!audioCtx || !isPlaying) return;
+const now = audioCtx.currentTime;
+
+// Main warm tone
+const osc1 = audioCtx.createOscillator();
+// Soft harmonic overtone
+const osc2 = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+
+osc1.type = 'sine';
+osc1.frequency.setValueAtTime(freq, now);
+
+osc2.type = 'triangle';
+osc2.frequency.setValueAtTime(freq * 2, now);
+
+const osc2Gain = audioCtx.createGain();
+osc2Gain.gain.setValueAtTime(0.06, now);
+
+gain.gain.setValueAtTime(0.001, now);
+gain.gain.exponentialRampToValueAtTime(0.16, now + 0.05);
+gain.gain.exponentialRampToValueAtTime(0.0008, now + duration * 1.4);
+
+osc1.connect(gain);
+osc2.connect(osc2Gain);
+osc2Gain.connect(gain);
+gain.connect(audioCtx.destination);
+
+osc1.start(now);
+osc2.start(now);
+osc1.stop(now + duration * 1.5);
+osc2.stop(now + duration * 1.5);
+}
+
+function loopRomanticMelody() {
+if (!isPlaying) return;
+const note = melodyNotes[noteIndex];
+playSoftNote(note.f, note.d);
+noteIndex = (noteIndex + 1) % melodyNotes.length;
+melodyTimer = setTimeout(loopRomanticMelody, note.d * 620);
+}
+
+function startMusic() {
+const toggleBtn = document.getElementById('musicToggle');
+toggleBtn.style.display = 'block';
+isPlaying = true;
+toggleBtn.textContent = '🎵 တီးလုံး ဖွင့်ထားသည်';
+
+if (CUSTOM_MP3_URL && CUSTOM_MP3_URL.trim() !== "") {
+const audio = document.getElementById('customAudio');
+audio.src = CUSTOM_MP3_URL;
+audio.play().catch(() => {});
+} else {
+if (!audioCtx) {
+audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+if (audioCtx.state === 'suspended') {
+audioCtx.resume();
+}
+clearTimeout(melodyTimer);
+loopRomanticMelody();
+}
+}
+
+function toggleMusic() {
+const toggleBtn = document.getElementById('musicToggle');
+const audio = document.getElementById('customAudio');
+
+if (isPlaying) {
+isPlaying = false;
+clearTimeout(melodyTimer);
+if (CUSTOM_MP3_URL) audio.pause();
+toggleBtn.textContent = '🔇 တီးလုံး ပိတ်ထားသည်';
+} else {
+isPlaying = true;
+toggleBtn.textContent = '🎵 တီးလုံး ဖွင့်ထားသည်';
+if (CUSTOM_MP3_URL) {
+audio.play().catch(() => {});
+} else {
+if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+loopRomanticMelody();
+}
+}
+}
+
+function startExperience() {
+startMusic();
+document.getElementById('introScreen').classList.add('hidden');
+const main = document.getElementById('mainContent');
+main.classList.add('visible');
+
+const lines = ['line1', 'line2', 'line3', 'line4'];
+lines.forEach((id, index) => {
+setTimeout(() => {
+document.getElementById(id).classList.add('show');
+}, 600 + index * 1100);
+});
+
+setTimeout(() => {
+document.getElementById('photoGrid').classList.add('show');
+}, 5200);
+
+setTimeout(() => {
+document.getElementById('proposalBox').classList.add('show');
+}, 6200);
+}
+
+function openLightbox(frame) {
+const src = frame.querySelector('img').src;
+document.getElementById('lightboxImg').src = src;
+document.getElementById('lightbox').style.display = 'flex';
+}
+
+function dodgeButton() {
+const btn = document.getElementById('noBtn');
+const maxX = window.innerWidth - btn.offsetWidth - 30;
+const maxY = window.innerHeight - btn.offsetHeight - 30;
+const randomX = Math.max(15, Math.floor(Math.random() * maxX));
+const randomY = Math.max(15, Math.floor(Math.random() * maxY));
+
+btn.style.position = 'fixed';
+btn.style.left = randomX + 'px';
+btn.style.top = randomY + 'px';
+btn.style.zIndex = '40';
+}
+
+let fireworkMode = false;
+function acceptLove() {
+fireworkMode = true;
+document.getElementById('proposalBox').style.display = 'none';
+document.getElementById('noBtn').style.display = 'none';
+document.getElementById('celebrationBox').style.display = 'block';
+for (let i = 0; i < 8; i++) {
+setTimeout(() => spawnFirework(), i * 300);
+}
+}
+
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let stars = [];
+let particles = [];
+
+function resize() {
+width = canvas.width = window.innerWidth;
+height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+for (let i = 0; i < 90; i++) {
+stars.push({
+x: Math.random() * width,
+y: Math.random() * height,
+r: Math.random() * 1.8 + 0.4,
+alpha: Math.random(),
+speed: Math.random() * 0.02 + 0.005
+});
+}
+
+function spawnFirework() {
+const x = Math.random() * width * 0.8 + width * 0.1;
+const y = Math.random() * height * 0.5 + height * 0.1;
+const colors = ['#ff007f', '#00f0ff', '#ffd700', '#ff7eb3', '#a855f7'];
+const color = colors[Math.floor(Math.random() * colors.length)];
+
+for (let i = 0; i < 45; i++) {
+const angle = (Math.PI * 2 * i) / 45;
+const speed = Math.random() * 4 + 1.5;
+particles.push({
+x,
+y,
+vx: Math.cos(angle) * speed,
+vy: Math.sin(angle) * speed,
+alpha: 1,
+color
+});
+}
+}
+
+function animate() {
+ctx.clearRect(0, 0, width, height);
+
+stars.forEach(s => {
+s.alpha += s.speed;
+if (s.alpha > 1 || s.alpha < 0.2) s.speed = -s.speed;
+ctx.beginPath();
+ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+ctx.fillStyle = `rgba(200, 240, 255, ${s.alpha})`;
+ctx.fill();
+});
+
+if (fireworkMode && Math.random() < 0.08) {
+spawnFirework();
+} else if (!fireworkMode && Math.random() < 0.012) {
+spawnFirework();
+}
+
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i];
+p.x += p.vx;
+p.y += p.vy;
+p.vy += 0.04;
+p.alpha -= 0.016;
+
+if (p.alpha <= 0) {
+particles.splice(i, 1);
+continue;
+}
+
+ctx.beginPath();
+ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+ctx.fillStyle = p.color;
+ctx.globalAlpha = p.alpha;
+ctx.fill();
+ctx.globalAlpha = 1;
+}
+
+requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
